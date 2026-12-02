@@ -1,0 +1,49 @@
+{
+  "name": "surface-sentry",
+  "version": "0.1.0",
+  "description": "Read-only defensive web, TLS, and security-hygiene posture auditor for domains you are authorized to assess. Text, JSON, Markdown, and SARIF 2.1.0 output.",
+  "type": "module",
+  "bin": {
+    "surface-sentry": "bin/surface-sentry.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "scripts",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/demo-server.js"
+  },
+  "keywords": [
+    "security",
+    "defensive-security",
+    "tls",
+    "security-headers",
+    "hsts",
+    "csp",
+    "cookies",
+    "security-txt",
+    "cors",
+    "sarif",
+    "audit"
+  ],
+  "author": "Adam Johnson <adam@fifthandseven.com>",
+  "license": "MIT",
+  "repository": "github:biblicalman1611/surface-sentry",
+  "homepage": "https://github.com/biblicalman1611/surface-sentry#readme",
+  "bugs": {
+    "url": "https://github.com/biblicalman1611/surface-sentry/issues"
+  }
+}

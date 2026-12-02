@@ -1,0 +1,127 @@
+surface-sentry 0.1.0  read-only posture audit
+
+Target:  http://127.0.0.1:18787/
+Status:  HTTP 200
+Grade:   F (score 0/100)
+Summary: critical 0  high 5  medium 5  low 11  info 0
+
+TLS
+  skipped: target uses plain HTTP, so there is no TLS session to inspect
+
+HTTP
+  Plain HTTP: skipped (loopback target)
+  security.txt: missing
+  Cookies:    sessionid, theme (values are never recorded)
+  CORS probe: probed
+
+Categories
+  TLS                      skipped
+  HTTP transport           ok
+  Security headers         7 finding(s), worst MEDIUM
+  Content-Security-Policy  5 finding(s), worst HIGH
+  Cookies                  6 finding(s), worst HIGH
+  security.txt             1 finding(s), worst LOW
+  CORS                     2 finding(s), worst HIGH
+
+Findings (21)
+  [HIGH] SS-CSP-003 CSP allows 'unsafe-inline' scripts
+      'unsafe-inline' in the effective script source list lets any injected inline script or event handler run, which removes most of the XSS protection a CSP provides.
+      Evidence: script-src 'self' 'unsafe-inline' 'unsafe-eval' https:
+      Fix: Move inline scripts to files, or allow them individually with a per-response nonce or a hash, then remove 'unsafe-inline'.
+
+  [HIGH] SS-CSP-005 CSP script sources allow https:
+      The effective script source list contains https:, which allows script from effectively any host the attacker controls.
+      Evidence: script-src 'self' 'unsafe-inline' 'unsafe-eval' https:
+      Fix: List the specific script origins the site needs, or adopt a nonce-based policy with 'strict-dynamic'.
+
+  [HIGH] SS-COOKIE-001 Cookie "sessionid" is missing the Secure attribute
+      The name suggests a session or authentication cookie. Without Secure it is sent over plain HTTP, where it can be captured on the network.
+      Evidence: sessionid: no Secure; no HttpOnly; no SameSite; Path=/
+      Fix: Add the Secure attribute to the "sessionid" cookie.
+
+  [HIGH] SS-CORS-001 CORS reflects an arbitrary Origin and allows credentials
+      The response echoed an unrelated Origin in Access-Control-Allow-Origin together with Access-Control-Allow-Credentials: true. Any website can then read authenticated responses on behalf of a logged-in visitor.
+      Evidence: sent Origin: https://surface-sentry-probe.example; received Access-Control-Allow-Origin: https://surface-sentry-probe.example; Access-Control-Allow-Credentials: true
+      Fix: Compare the Origin header against an exact allow-list of trusted origins instead of echoing it back, and send Vary: Origin.
+
+  [HIGH] SS-CORS-004 CORS allows the null origin with credentials
+      Access-Control-Allow-Origin: null with credentials lets sandboxed iframes and local files, which any attacker can create, read authenticated responses.
+      Evidence: sent Origin: null; received Access-Control-Allow-Origin: null; Access-Control-Allow-Credentials: true
+      Fix: Never allow the null origin. Compare the Origin header against an exact allow-list of trusted origins.
+
+  [MEDIUM] SS-CSP-004 CSP allows 'unsafe-eval'
+      'unsafe-eval' allows string-to-code functions such as eval() and new Function().
+      Evidence: script-src 'self' 'unsafe-inline' 'unsafe-eval' https:
+      Fix: Remove 'unsafe-eval' and replace eval(), new Function(), and string-argument timers in application code.
+
+  [MEDIUM] SS-HDR-005 No framing protection (X-Frame-Options or CSP frame-ancestors)
+      The response sets neither X-Frame-Options DENY/SAMEORIGIN nor a Content-Security-Policy frame-ancestors directive, so any site can embed the page in a frame.
+      Fix: Send Content-Security-Policy: frame-ancestors 'none' (or 'self'), and X-Frame-Options: DENY for older browsers.
+
+  [MEDIUM] SS-COOKIE-002 Cookie "sessionid" is missing the HttpOnly attribute
+      The name suggests a session or authentication cookie. Without HttpOnly any script running in the page, including injected script, can read it.
+      Evidence: sessionid: no Secure; no HttpOnly; no SameSite; Path=/
+      Fix: Add the HttpOnly attribute to the "sessionid" cookie unless page script must read it.
+
+  [MEDIUM] SS-COOKIE-001 Cookie "theme" is missing the Secure attribute
+      Without Secure the cookie is also sent over plain HTTP connections.
+      Evidence: theme: no Secure; no HttpOnly; SameSite=None; Path=/
+      Fix: Add the Secure attribute to the "theme" cookie.
+
+  [MEDIUM] SS-COOKIE-004 Cookie "theme" uses SameSite=None without Secure
+      Browsers reject SameSite=None cookies that are not also Secure.
+      Evidence: theme: no Secure; no HttpOnly; SameSite=None; Path=/
+      Fix: Add Secure to the "theme" cookie, or change SameSite to Lax or Strict.
+
+  [LOW] SS-CSP-006 CSP does not restrict object-src
+      Neither object-src nor a restrictive default-src is set, so plugin content is not restricted. object-src 'none' is the recommended value.
+      Evidence: effective object sources: *
+      Fix: Add object-src 'none'.
+
+  [LOW] SS-CSP-007 CSP does not set base-uri
+      base-uri does not fall back to default-src. Without it an injected <base> tag can redirect relative script URLs.
+      Fix: Add base-uri 'none' (or base-uri 'self' if the site uses a <base> element).
+
+  [LOW] SS-HDR-006 X-Frame-Options uses the deprecated ALLOW-FROM value
+      ALLOW-FROM is not supported by current browsers, which ignore the header entirely when they see it.
+      Evidence: x-frame-options: ALLOW-FROM https://partner.example
+      Fix: Send X-Frame-Options: DENY (or SAMEORIGIN) and use Content-Security-Policy frame-ancestors to allow specific origins.
+
+  [LOW] SS-HDR-007 X-Content-Type-Options: nosniff is missing
+      Without nosniff, browsers may MIME-sniff responses and treat non-script content as script or style.
+      Fix: Send: X-Content-Type-Options: nosniff
+
+  [LOW] SS-HDR-009 Referrer-Policy leaks full URLs to other origins
+      The effective policy is unsafe-url, which sends the full URL (path and query string) to other origins.
+      Evidence: referrer-policy: unsafe-url
+      Fix: Send: Referrer-Policy: strict-origin-when-cross-origin
+
+  [LOW] SS-HDR-010 Permissions-Policy header is missing
+      Without a Permissions-Policy, embedded third-party content inherits default access to powerful browser features.
+      Fix: Send a Permissions-Policy that turns off features the site does not use, for example: Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+  [LOW] SS-HDR-011 Server header discloses a version number
+      Server version strings, X-Powered-By, and X-AspNet-Version give an attacker a free fingerprint of the stack.
+      Evidence: server: demo-httpd/1.4.2
+      Fix: Configure the server to send a generic Server value without a version (for example server_tokens off in nginx, ServerTokens Prod in Apache).
+
+  [LOW] SS-HDR-011 x-powered-by header discloses the application stack
+      Server version strings, X-Powered-By, and X-AspNet-Version give an attacker a free fingerprint of the stack.
+      Evidence: x-powered-by: DemoFramework
+      Fix: Remove the x-powered-by response header at the application or proxy layer.
+
+  [LOW] SS-COOKIE-003 Cookie "sessionid" has no valid SameSite attribute
+      Without SameSite the behavior depends on browser defaults, which differ between browsers.
+      Evidence: sessionid: no Secure; no HttpOnly; no SameSite; Path=/
+      Fix: Set SameSite=Lax (or Strict) on the "sessionid" cookie. Use SameSite=None; Secure only for cookies that must be sent cross-site.
+
+  [LOW] SS-COOKIE-002 Cookie "theme" is missing the HttpOnly attribute
+      Without HttpOnly the cookie is readable from script. That is fine for values the front end needs, and worth confirming for everything else.
+      Evidence: theme: no Secure; no HttpOnly; SameSite=None; Path=/
+      Fix: Add the HttpOnly attribute to the "theme" cookie unless page script must read it.
+
+  [LOW] SS-SECTXT-001 No security.txt file was found
+      RFC 9116 defines /.well-known/security.txt so that researchers can find a vulnerability reporting contact.
+      Fix: Publish /.well-known/security.txt with at least:
+      Contact: mailto:security@example.com
+      Expires: <RFC 3339 timestamp less than a year away>

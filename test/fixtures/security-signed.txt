@@ -1,0 +1,14 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+# Signed disclosure file (signature block below is a parser fixture, not a real signature)
+Contact: mailto:security@example.org
+Expires: 2026-09-30T00:00:00Z
+- -----dash-escaped line that is not a field
+Canonical: https://example.org/.well-known/security.txt
+-----BEGIN PGP SIGNATURE-----
+
+ZmFrZSBzaWduYXR1cmUgYmxvY2sgdXNlZCBvbmx5IHRvIHRlc3QgYXJtb3Igc3RyaXBwaW5n
+Contact: mailto:must-not-be-parsed@example.org
+=abcd
+-----END PGP SIGNATURE-----

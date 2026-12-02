@@ -1,0 +1,9 @@
+# Vulnerability disclosure contact for example.com
+Contact: mailto:security@example.com
+Contact: https://example.com/security/report
+Expires: 2026-12-31T23:59:59Z
+Encryption: https://example.com/pgp-key.txt
+Acknowledgments: https://example.com/security/thanks
+Preferred-Languages: en, sv
+Canonical: https://example.com/.well-known/security.txt
+Policy: https://example.com/security/policy

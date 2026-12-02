@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Unit and integration tests
+        run: node --test
+
+      - name: Offline CLI smoke test against the local demo server
+        run: |
+          set -u
+          node examples/demo-server.js 8787 weak &
+          WEAK_PID=$!
+          node examples/demo-server.js 8788 hardened &
+          HARDENED_PID=$!
+          trap 'kill "$WEAK_PID" "$HARDENED_PID" 2>/dev/null || true' EXIT
+          sleep 2
+
+          # The deliberately weak profile must fail the default threshold.
+          status=0
+          node bin/surface-sentry.js http://127.0.0.1:8787/ || status=$?
+          test "$status" -eq 1
+
+          # The hardened profile must pass.
+          node bin/surface-sentry.js http://127.0.0.1:8788/
+
+          # Every machine-readable format must be produced and must parse.
+          node bin/surface-sentry.js --fail-on never --format json --output report.json http://127.0.0.1:8787/
+          node bin/surface-sentry.js --fail-on never --format markdown --output report.md http://127.0.0.1:8787/
+          node bin/surface-sentry.js --fail-on never --format sarif --sarif-artifact README.md --output report.sarif http://127.0.0.1:8787/
+          node -e '
+            const fs = require("fs");
+            const sarif = JSON.parse(fs.readFileSync("report.sarif", "utf8"));
+            if (sarif.version !== "2.1.0") throw new Error("unexpected SARIF version");
+            if (sarif.runs[0].results.length === 0) throw new Error("expected SARIF results for the weak profile");
+            const json = JSON.parse(fs.readFileSync("report.json", "utf8"));
+            if (json.results[0].grade !== "F") throw new Error("expected grade F for the weak profile");
+            if (!fs.readFileSync("report.md", "utf8").startsWith("# surface-sentry report")) throw new Error("unexpected Markdown report");
+            console.log("smoke test ok:", sarif.runs[0].results.length, "SARIF results");
+          '
